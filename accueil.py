@@ -2,7 +2,8 @@
 # Affiche le titre et un bouton « Jouer ». Un clic sur le bouton lance la partie.
 
 import pygame  # on importe la bibliothèque Pygame pour faire la fenêtre et les dessins
-from arena import Arene  # on reprend l'arène de arena.py
+from interface import Interface  # l'affichage de la partie
+from partie import Partie  # l'état du jeu (sans Pygame)
 from config import LARGEUR, HAUTEUR, FPS, BLANC, NOIR, GRIS, BLEU_BOUTON, BLEU_BORD  # tous les réglages viennent de config.py
 
 
@@ -43,9 +44,11 @@ def main():
     horloge = pygame.time.Clock()  # l'horloge sert à limiter le jeu à 60 images par seconde
 
     accueil = EcranAccueil()  # on crée l'écran d'accueil
-    arene = Arene()  # on crée l'arène (l'écran de la partie)
+    interface = Interface()  # on crée l'affichage de la partie
+    partie = None  # la partie est créée au clic sur « Jouer »
     ecran_actuel = "accueil"  # on commence sur l'écran d'accueil
 
+    dt = 0.0  # durée de la dernière image, en secondes
     en_cours = True  # tant que c'est True, le jeu continue
     while en_cours:  # boucle principale : elle tourne 60 fois par seconde
         for evenement in pygame.event.get():  # on regarde tout ce que le joueur a fait (clics, touches...)
@@ -53,15 +56,19 @@ def main():
                 en_cours = False  # on arrête la boucle
             if evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "accueil":  # clic pendant l'accueil
                 if accueil.clic_sur_jouer(evenement.pos):  # si le clic est sur le bouton « Jouer »
+                    partie = Partie()  # on crée une partie neuve
                     ecran_actuel = "partie"  # on passe à l'écran de la partie
+
+        if ecran_actuel == "partie":  # si une partie est en cours
+            partie.mettre_a_jour(dt)  # on fait avancer le temps (élixir...)
 
         if ecran_actuel == "accueil":  # si on est sur l'accueil
             accueil.draw(ecran)  # on dessine l'accueil
         else:  # sinon on est dans la partie
-            arene.draw(ecran)  # on dessine l'arène
+            interface.draw(ecran, partie)  # on dessine la partie
 
         pygame.display.flip()  # on affiche à l'écran tout ce qu'on vient de dessiner
-        horloge.tick(FPS)  # on attend un peu pour rester au nombre d'images par seconde voulu
+        dt = horloge.tick(FPS) / 1000  # on attend pour rester à FPS images/s ; tick renvoie des millisecondes
 
     pygame.quit()  # on ferme Pygame proprement
 
