@@ -1,4 +1,4 @@
-"""Classe Partie (issue #5) : l'état global du jeu, indépendant de Pygame.
+"""Classe Partie (issues #5 et #10) : l'état global du jeu, indépendant de Pygame.
 
 Partie possède les joueurs, les tours et les troupes, fait avancer le temps
 et détecte la fin de partie. L'interface (interface.py) se contente de la lire.
@@ -51,14 +51,41 @@ class Partie:
     def tours_de(self, joueur_id):
         return [t for t in self.tours if t.joueur_id == joueur_id]
 
+    @property
+    def terminee(self):
+        return self.phase == TERMINEE
+
     def mettre_a_jour(self, dt):
-        """Fait avancer la partie de `dt` secondes (sans effet une fois la partie terminée)."""
-        if self.phase == TERMINEE:
+        """Fait avancer la partie de `dt` secondes (sans effet une fois la partie terminée).
+
+        Ordre d'un pas de temps : élixir, vagues, mouvement, combat, victoire.
+        """
+        if dt < 0:
+            raise ValueError("dt ne peut pas être négatif")
+        if self.terminee:
             return
         self.temps += dt
+        self._recharger_elixir(dt)
+        self._lancer_vagues(dt)
+        self._deplacer_troupes(dt)
+        self._resoudre_combats(dt)
+        self.verifier_victoire()
+
+    def _recharger_elixir(self, dt):
         for joueur in self.joueurs.values():
             joueur.recharger_elixir(dt)
-        self.verifier_victoire()
+
+    # Les trois étapes suivantes sont volontairement vides : elles seront remplies
+    # par les tickets vagues, mouvement/ciblage et combat. Elles sont déjà appelées
+    # dans le bon ordre par mettre_a_jour(), donc ces tickets n'auront qu'à les remplir.
+    def _lancer_vagues(self, dt):
+        """Fera apparaître les vagues ennemies selon config.VAGUES (ticket vagues)."""
+
+    def _deplacer_troupes(self, dt):
+        """Fera avancer et cibler les troupes (ticket mouvement)."""
+
+    def _resoudre_combats(self, dt):
+        """Fera frapper les troupes et retirera les unités détruites (ticket combat)."""
 
     def verifier_victoire(self):
         """Termine la partie dès que les trois tours d'un camp sont détruites."""
