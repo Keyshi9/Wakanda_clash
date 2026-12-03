@@ -15,6 +15,8 @@ class Joueur:
 
     def recharger_elixir(self, secondes):
         """Ajoute l'élixir produit en `secondes` ; ce qui dépasse le maximum est perdu."""
+        if secondes < 0:
+            raise ValueError("la durée ne peut pas être négative")
         self.elixir = min(ELIXIR_MAX, self.elixir + ELIXIR_PAR_SECONDE * secondes)
 
     def peut_payer(self, cout):
@@ -22,6 +24,8 @@ class Joueur:
 
     def depenser(self, cout):
         """Retire `cout` d'élixir. Refuse (ValueError) si insuffisant : rien n'est retiré."""
+        if cout < 0:
+            raise ValueError("le coût ne peut pas être négatif")
         if not self.peut_payer(cout):
             raise ValueError("élixir insuffisant")
         self.elixir -= cout

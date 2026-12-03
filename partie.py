@@ -9,6 +9,7 @@ from config import (
 )
 from joueur import Joueur
 from tour import Tour
+from troupe import Troupe
 
 EN_COURS = "en_cours"
 TERMINEE = "terminee"
@@ -50,6 +51,22 @@ class Partie:
 
     def tours_de(self, joueur_id):
         return [t for t in self.tours if t.joueur_id == joueur_id]
+
+    def poser_troupe(self, joueur_id, type, x, y):
+        """Pose une troupe et débite son coût d'élixir, une seule fois, après validation.
+
+        Tout est vérifié AVANT de payer : si quelque chose est refusé (ValueError),
+        aucun élixir n'est retiré et aucune troupe n'est créée.
+        La vérification de la zone de pose viendra avec le ticket de pose des troupes.
+        """
+        if self.terminee:
+            raise ValueError("la partie est terminée")
+        joueur = self.joueurs[joueur_id]
+        troupe = Troupe(self.nouvel_id(), joueur_id, type, x, y)   # refuse un type inconnu
+        joueur.depenser(troupe.cout)                               # refuse si élixir insuffisant
+        self.troupes.append(troupe)
+        joueur.troupes_ids.append(troupe.id)
+        return troupe
 
     @property
     def terminee(self):
