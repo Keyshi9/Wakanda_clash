@@ -4,6 +4,7 @@
 import pygame  # on importe la bibliothèque Pygame pour faire la fenêtre et les dessins
 from interface import Interface  # l'affichage de la partie
 from hud import HUD  # le HUD (jauge d'élixir et boutons) de hud.py
+from fin import EcranFin  # l'écran de fin (Victoire / Défaite) de fin.py
 from partie import Partie  # l'état du jeu (sans Pygame)
 from config import LARGEUR, HAUTEUR, FPS, BLANC, NOIR, GRIS, BLEU_BOUTON, BLEU_BORD, JOUEUR  # tous les réglages viennent de config.py
 
@@ -47,6 +48,7 @@ def main():
     accueil = EcranAccueil()  # on crée l'écran d'accueil
     interface = Interface()  # on crée l'affichage de la partie
     hud = HUD()  # on crée le HUD affiché sous l'arène
+    fin = EcranFin()  # on crée l'écran de fin
     partie = None  # la partie est créée au clic sur « Jouer »
     ecran_actuel = "accueil"  # on commence sur l'écran d'accueil
 
@@ -62,12 +64,29 @@ def main():
                     ecran_actuel = "partie"  # on passe à l'écran de la partie
             elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "partie":  # clic pendant la partie
                 hud.clic(evenement.pos)  # le HUD regarde si on a cliqué sur un bouton de troupe
+            elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "fin":  # clic sur l'écran de fin
+                if fin.clic_sur_accueil(evenement.pos):  # si le clic est sur « Retour à l'accueil »
+                    ecran_actuel = "accueil"  # on revient à l'écran d'accueil
+
+            # Test provisoire : touche V = victoire, touche D = défaite (à retirer quand le combat marchera)
+            if evenement.type == pygame.KEYDOWN and ecran_actuel == "partie":  # touche pendant la partie
+                if evenement.key == pygame.K_v:  # si c'est la touche V
+                    fin.choisir_resultat(True)  # on simule une victoire
+                    ecran_actuel = "fin"  # on passe à l'écran de fin
+                elif evenement.key == pygame.K_d:  # si c'est la touche D
+                    fin.choisir_resultat(False)  # on simule une défaite
+                    ecran_actuel = "fin"  # on passe à l'écran de fin
 
         if ecran_actuel == "partie":  # si une partie est en cours
             partie.mettre_a_jour(dt)  # on fait avancer le temps (élixir...)
+            if partie.terminee:  # si toutes les tours d'un camp sont détruites
+                fin.choisir_resultat(partie.gagnant == JOUEUR)  # victoire si le gagnant est le joueur
+                ecran_actuel = "fin"  # on passe à l'écran de fin
 
         if ecran_actuel == "accueil":  # si on est sur l'accueil
             accueil.draw(ecran)  # on dessine l'accueil
+        elif ecran_actuel == "fin":  # si la partie est terminée
+            fin.draw(ecran)  # on dessine l'écran de fin
         else:  # sinon on est dans la partie
             interface.draw(ecran, partie)  # on dessine la partie
             elixir = int(partie.joueurs[JOUEUR].elixir)  # le HUD affiche des unités entières
