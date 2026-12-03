@@ -3,8 +3,9 @@
 
 import pygame  # on importe la bibliothèque Pygame pour faire la fenêtre et les dessins
 from interface import Interface  # l'affichage de la partie
+from hud import HUD  # le HUD (jauge d'élixir et boutons) de hud.py
 from partie import Partie  # l'état du jeu (sans Pygame)
-from config import LARGEUR, HAUTEUR, FPS, BLANC, NOIR, GRIS, BLEU_BOUTON, BLEU_BORD  # tous les réglages viennent de config.py
+from config import LARGEUR, HAUTEUR, FPS, BLANC, NOIR, GRIS, BLEU_BOUTON, BLEU_BORD, JOUEUR  # tous les réglages viennent de config.py
 
 
 class EcranAccueil:
@@ -45,6 +46,7 @@ def main():
 
     accueil = EcranAccueil()  # on crée l'écran d'accueil
     interface = Interface()  # on crée l'affichage de la partie
+    hud = HUD()  # on crée le HUD affiché sous l'arène
     partie = None  # la partie est créée au clic sur « Jouer »
     ecran_actuel = "accueil"  # on commence sur l'écran d'accueil
 
@@ -58,6 +60,8 @@ def main():
                 if accueil.clic_sur_jouer(evenement.pos):  # si le clic est sur le bouton « Jouer »
                     partie = Partie()  # on crée une partie neuve
                     ecran_actuel = "partie"  # on passe à l'écran de la partie
+            elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "partie":  # clic pendant la partie
+                hud.clic(evenement.pos)  # le HUD regarde si on a cliqué sur un bouton de troupe
 
         if ecran_actuel == "partie":  # si une partie est en cours
             partie.mettre_a_jour(dt)  # on fait avancer le temps (élixir...)
@@ -66,6 +70,8 @@ def main():
             accueil.draw(ecran)  # on dessine l'accueil
         else:  # sinon on est dans la partie
             interface.draw(ecran, partie)  # on dessine la partie
+            elixir = int(partie.joueurs[JOUEUR].elixir)  # le HUD affiche des unités entières
+            hud.draw(ecran, elixir)  # on dessine le HUD par-dessus la bande du bas
 
         pygame.display.flip()  # on affiche à l'écran tout ce qu'on vient de dessiner
         dt = horloge.tick(FPS) / 1000  # on attend pour rester à FPS images/s ; tick renvoie des millisecondes
