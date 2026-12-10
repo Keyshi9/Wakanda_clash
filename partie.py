@@ -10,6 +10,7 @@ from config import (
 from joueur import Joueur
 from tour import Tour
 from troupe import Troupe
+from vagues import Vagues, placement
 
 EN_COURS = "en_cours"
 TERMINEE = "terminee"
@@ -29,12 +30,23 @@ class Partie:
         self.phase = EN_COURS
         self.gagnant = None    # id du joueur gagnant, None tant que la partie dure
         self._prochain_id = 0  # compteur pour des identifiants uniques
+        self.vagues = Vagues() # calendrier des vagues ennemies
         self._creer_tours()
 
     def nouvel_id(self):
         """Donne un identifiant unique (tours et troupes partagent le même compteur)."""
         self._prochain_id += 1
         return self._prochain_id - 1
+
+    def ajouter_troupe(self, joueur_id, type, x, y):
+        """Ajoute une troupe SANS payer (vagues ennemies : l'adversaire n'a pas d'élixir).
+
+        Pour le joueur, utiliser poser_troupe(), qui valide la zone et débite l'élixir.
+        """
+        troupe = Troupe(self.nouvel_id(), joueur_id, type, x, y)
+        self.troupes.append(troupe)
+        self.joueurs[joueur_id].troupes_ids.append(troupe.id)
+        return troupe
 
     def _creer_tours(self):
         """Place NB_TOURS tours par camp : joueur en haut, adversaire en bas."""
@@ -96,7 +108,10 @@ class Partie:
     # par les tickets vagues, mouvement/ciblage et combat. Elles sont déjà appelées
     # dans le bon ordre par mettre_a_jour(), donc ces tickets n'auront qu'à les remplir.
     def _lancer_vagues(self, dt):
-        """Fera apparaître les vagues ennemies selon config.VAGUES (ticket vagues)."""
+        """Fait apparaître chaque vague ennemie dont l'heure est arrivée (issue #16)."""
+        for composition in self.vagues.vagues_dues(self.temps):
+            for type, x, y in placement(composition):
+                self.ajouter_troupe(ADVERSAIRE, type, x, y)
 
     def _deplacer_troupes(self, dt):
         """Fera avancer et cibler les troupes (ticket mouvement)."""
