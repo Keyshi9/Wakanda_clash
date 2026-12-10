@@ -6,8 +6,12 @@ import ast
 import pathlib
 import unittest
 
-from config import JOUEUR, ADVERSAIRE, NB_TOURS, ELIXIR_DEPART
+from config import (
+    JOUEUR, ADVERSAIRE, NB_TOURS, ELIXIR_DEPART, HAUTEUR_ARENE, LARGEUR,
+    PORTEE, RAYON_TROUPE, TROUPES,
+)
 from partie import Partie, EN_COURS, TERMINEE
+from troupe import Troupe
 
 
 class TestEtatInitial(unittest.TestCase):
@@ -92,6 +96,79 @@ class TestVictoire(unittest.TestCase):
         self.assertEqual(p.temps, temps)
         self.assertEqual(p.joueurs[JOUEUR].elixir, elixir)
         self.assertEqual(p.gagnant, JOUEUR)
+
+
+class TestMouvement(unittest.TestCase):
+    def _troupe(self, type, x=100, y=100):
+        return Troupe(1, JOUEUR, type, x, y)
+
+    def test_vitesses_des_trois_types(self):
+        for type, stats in TROUPES.items():
+            with self.subTest(type=type):
+                troupe = self._troupe(type)
+                troupe.deplacer_vers(self._troupe("Soldat", 300, 100), 1)
+                self.assertAlmostEqual(troupe.x, 100 + stats["vitesse"])
+
+    def test_deplacement_horizontal_et_vertical(self):
+        horizontale = self._troupe("Soldat")
+        horizontale.deplacer_vers(self._troupe("Soldat", 300, 100), 0.5)
+        self.assertAlmostEqual(horizontale.x, 120)
+        self.assertAlmostEqual(horizontale.y, 100)
+
+        verticale = self._troupe("Soldat")
+        verticale.deplacer_vers(self._troupe("Soldat", 100, 300), 0.5)
+        self.assertAlmostEqual(verticale.x, 100)
+        self.assertAlmostEqual(verticale.y, 120)
+
+    def test_arret_a_portee(self):
+        troupe = self._troupe("Soldat")
+        cible = self._troupe("Soldat", 130, 100)
+        troupe.deplacer_vers(cible, 1)
+        self.assertAlmostEqual(cible.x - troupe.x, PORTEE)
+
+    def test_ne_depasse_pas_la_cible(self):
+        troupe = self._troupe("Rapide")
+        cible = self._troupe("Soldat", 150, 100)
+        troupe.deplacer_vers(cible, 2)
+        self.assertLess(troupe.x, cible.x)
+        self.assertAlmostEqual(cible.x - troupe.x, PORTEE)
+
+    def test_centre_reste_dans_les_limites_de_l_arene(self):
+        cases = (
+            (1, 100, 10, 100, (RAYON_TROUPE, 100)),
+            (RAYON_TROUPE + 1, 100, -100, 100, (RAYON_TROUPE, 100)),
+            (LARGEUR - RAYON_TROUPE - 1, 100, LARGEUR + 100, 100,
+             (LARGEUR - RAYON_TROUPE, 100)),
+            (100, RAYON_TROUPE + 1, 100, -100, (100, RAYON_TROUPE)),
+            (100, HAUTEUR_ARENE - RAYON_TROUPE - 1, 100,
+             HAUTEUR_ARENE + 100, (100, HAUTEUR_ARENE - RAYON_TROUPE)),
+        )
+        for x, y, cible_x, cible_y, attendu in cases:
+            with self.subTest(position=(x, y)):
+                troupe = self._troupe("Rapide", x, y)
+                troupe.deplacer_vers(self._troupe("Soldat", cible_x, cible_y), 1)
+                self.assertEqual((troupe.x, troupe.y), attendu)
+
+    def test_partie_ne_deplace_que_les_troupes_et_cibles_vivantes(self):
+        p = Partie()
+        sans_cible = self._troupe("Soldat")
+        morte = self._troupe("Soldat", 100, 200)
+        morte.cible = self._troupe("Soldat", 300, 200)
+        morte.recevoir_degats(morte.pv_max)
+        cible_morte = self._troupe("Soldat", 100, 300)
+        cible_morte.cible = self._troupe("Soldat", 300, 300)
+        cible_morte.cible.recevoir_degats(cible_morte.cible.pv_max)
+        p.troupes.extend((sans_cible, morte, cible_morte))
+        positions = [(t.x, t.y) for t in p.troupes]
+
+        p._deplacer_troupes(1)
+
+        self.assertEqual([(t.x, t.y) for t in p.troupes], positions)
+
+    def test_dt_negatif_refuse(self):
+        troupe = self._troupe("Soldat")
+        with self.assertRaises(ValueError):
+            troupe.deplacer_vers(self._troupe("Soldat", 200, 100), -1)
 
 
 class TestSansPygame(unittest.TestCase):

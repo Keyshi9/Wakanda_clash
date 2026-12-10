@@ -92,14 +92,15 @@ class Partie:
         for joueur in self.joueurs.values():
             joueur.recharger_elixir(dt)
 
-    # Les trois étapes suivantes sont volontairement vides : elles seront remplies
-    # par les tickets vagues, mouvement/ciblage et combat. Elles sont déjà appelées
-    # dans le bon ordre par mettre_a_jour(), donc ces tickets n'auront qu'à les remplir.
+    # Les étapes vagues et combat seront remplies par leurs tickets respectifs.
     def _lancer_vagues(self, dt):
         """Fera apparaître les vagues ennemies selon config.VAGUES (ticket vagues)."""
 
     def _deplacer_troupes(self, dt):
-        """Fera avancer et cibler les troupes (ticket mouvement)."""
+        """Déplace les troupes vivantes vers leur cible vivante."""
+        for troupe in self.troupes:
+            if troupe.vivante and troupe.cible is not None and troupe.cible.vivante:
+                troupe.deplacer_vers(troupe.cible, dt)
 
     def _resoudre_combats(self, dt):
         """Fera frapper les troupes et retirera les unités détruites (ticket combat)."""

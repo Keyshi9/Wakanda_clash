@@ -1,10 +1,12 @@
 """Classe Troupe (issue #5) : logique pure, sans Pygame.
 
 Une troupe est créée à partir d'un type (Soldat, Tank, Rapide) : ses
-statistiques viennent toutes de config.TROUPES. Le déplacement, le ciblage et
+statistiques viennent toutes de config.TROUPES. Le ciblage automatique et
 l'attaque viendront dans les tickets suivants.
 """
-from config import TROUPES
+from math import hypot
+
+from config import HAUTEUR_ARENE, LARGEUR, PORTEE, RAYON_TROUPE, TROUPES
 
 
 class Troupe:
@@ -24,6 +26,7 @@ class Troupe:
         self.pv = self.pv_max
         self.degats = stats["degats"]
         self.vitesse = stats["vitesse"]
+        self.cible = None
 
     @property
     def vivante(self):
@@ -37,6 +40,26 @@ class Troupe:
             return False
         self.pv = max(0, self.pv - degats)
         return not self.vivante
+
+    def deplacer_vers(self, cible, dt):
+        """Avance vers une cible sans entrer dans sa portée ni sortir de l'arène."""
+        if dt < 0:
+            raise ValueError("dt ne peut pas être négatif")
+
+        self.x = min(max(self.x, RAYON_TROUPE), LARGEUR - RAYON_TROUPE)
+        self.y = min(max(self.y, RAYON_TROUPE), HAUTEUR_ARENE - RAYON_TROUPE)
+        dx = cible.x - self.x
+        dy = cible.y - self.y
+        distance = hypot(dx, dy)
+        distance_a_parcourir = distance - PORTEE
+        if distance_a_parcourir <= 0:
+            return
+
+        distance_a_parcourir = min(self.vitesse * dt, distance_a_parcourir)
+        self.x += dx / distance * distance_a_parcourir
+        self.y += dy / distance * distance_a_parcourir
+        self.x = min(max(self.x, RAYON_TROUPE), LARGEUR - RAYON_TROUPE)
+        self.y = min(max(self.y, RAYON_TROUPE), HAUTEUR_ARENE - RAYON_TROUPE)
 
     def __repr__(self):
         return f"Troupe(id={self.id}, {self.type}, joueur={self.joueur_id}, {self.pv}/{self.pv_max} PV)"
