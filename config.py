@@ -86,3 +86,4 @@ VAGUES = [
 ]
 INTERVALLE_VAGUES = 25             # ensuite : une vague toutes les 25 secondes...
 VAGUE_CROISSANCE = {"Soldat": 1}   # ...qui ajoute ces troupes à chaque nouvelle vague
+Y_APPARITION_ADVERSE = HAUTEUR_ARENE - 100   # y où naissent les troupes adverses (devant leurs tours)
