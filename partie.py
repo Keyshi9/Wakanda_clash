@@ -151,7 +151,13 @@ class Partie:
         """Fera frapper les troupes et retirera les unités détruites (ticket combat)."""
 
     def verifier_victoire(self):
-        """Termine la partie dès que les trois tours d'un camp sont détruites."""
+        """Termine la partie dès que les trois tours d'un camp sont détruites (issue #17).
+
+        Appelée à chaque mise à jour. Une fois la partie terminée, le gagnant ne change plus.
+        Si les deux camps perdent toutes leurs tours dans le même pas de temps, le joueur l'emporte.
+        """
+        if self.terminee:
+            return
         for joueur_id, adversaire_id in ((JOUEUR, ADVERSAIRE), (ADVERSAIRE, JOUEUR)):
             if not any(t.vivante for t in self.tours_de(adversaire_id)):
                 self.phase = TERMINEE
