@@ -4,8 +4,8 @@ Partie possède les joueurs, les tours et les troupes, fait avancer le temps
 et détecte la fin de partie. L'interface (interface.py) se contente de la lire.
 """
 from config import (
-    LARGEUR, HAUTEUR_ARENE, TAILLE_TOUR, MARGE_TOUR, NB_TOURS,
-    JOUEUR, ADVERSAIRE, COULEURS_JOUEUR,
+    LARGEUR, HAUTEUR_ARENE, MILIEU, TAILLE_TOUR, MARGE_TOUR, NB_TOURS,
+    JOUEUR, ADVERSAIRE, COULEURS_JOUEUR, TROUPES,
 )
 from joueur import Joueur
 from tour import Tour
@@ -13,6 +13,35 @@ from troupe import Troupe
 
 EN_COURS = "en_cours"
 TERMINEE = "terminee"
+
+# Causes de refus d'un déploiement (issue #12) et message court à afficher au joueur.
+REFUS_PARTIE_TERMINEE = "partie_terminee"
+REFUS_AUCUNE_TROUPE = "aucune_troupe"
+REFUS_HORS_ARENE = "hors_arene"
+REFUS_CAMP_ADVERSE = "camp_adverse"
+REFUS_ELIXIR = "elixir_insuffisant"
+
+MESSAGES_REFUS = {
+    REFUS_PARTIE_TERMINEE: "La partie est terminée",
+    REFUS_AUCUNE_TROUPE: "Choisis une troupe",
+    REFUS_HORS_ARENE: "Pose la troupe dans l'arène",
+    REFUS_CAMP_ADVERSE: "Pose la troupe dans ton camp",
+    REFUS_ELIXIR: "Pas assez d'élixir",
+}
+
+
+class DeploiementRefuse(ValueError):
+    """Une pose de troupe est refusée.
+
+    `raison` est un code (REFUS_...) pour tester la cause ; `message` est le texte court
+    que l'interface peut afficher tel quel. C'est une ValueError : l'ancien code qui
+    attrape ValueError continue de marcher.
+    """
+
+    def __init__(self, raison):
+        self.raison = raison
+        self.message = MESSAGES_REFUS[raison]
+        super().__init__(self.message)
 
 
 class Partie:
@@ -52,18 +81,35 @@ class Partie:
     def tours_de(self, joueur_id):
         return [t for t in self.tours if t.joueur_id == joueur_id]
 
+    def verifier_deploiement(self, joueur_id, type, x, y):
+        """Vérifie qu'on peut poser une troupe `type` en (x, y) ; sinon lève DeploiementRefuse.
+
+        Ne change JAMAIS l'état de la partie. Contrôles, dans cet ordre : partie en cours,
+        troupe choisie, clic dans l'arène, clic dans son propre camp, élixir suffisant.
+        """
+        if self.terminee:
+            raise DeploiementRefuse(REFUS_PARTIE_TERMINEE)
+        if type not in TROUPES:
+            raise DeploiementRefuse(REFUS_AUCUNE_TROUPE)
+        if not (0 <= x <= LARGEUR and 0 <= y < HAUTEUR_ARENE):
+            raise DeploiementRefuse(REFUS_HORS_ARENE)
+        # le joueur occupe la moitié haute (y < MILIEU), l'adversaire la moitié basse
+        dans_son_camp = y < MILIEU if joueur_id == JOUEUR else y >= MILIEU
+        if not dans_son_camp:
+            raise DeploiementRefuse(REFUS_CAMP_ADVERSE)
+        if not self.joueurs[joueur_id].peut_payer(TROUPES[type]["cout"]):
+            raise DeploiementRefuse(REFUS_ELIXIR)
+
     def poser_troupe(self, joueur_id, type, x, y):
         """Pose une troupe et débite son coût d'élixir, une seule fois, après validation.
 
-        Tout est vérifié AVANT de payer : si quelque chose est refusé (ValueError),
-        aucun élixir n'est retiré et aucune troupe n'est créée.
-        La vérification de la zone de pose viendra avec le ticket de pose des troupes.
+        Tout est vérifié AVANT de payer : si la pose est refusée (DeploiementRefuse, qui est
+        une ValueError), aucun élixir n'est retiré et aucune troupe n'est créée.
         """
-        if self.terminee:
-            raise ValueError("la partie est terminée")
+        self.verifier_deploiement(joueur_id, type, x, y)
         joueur = self.joueurs[joueur_id]
-        troupe = Troupe(self.nouvel_id(), joueur_id, type, x, y)   # refuse un type inconnu
-        joueur.depenser(troupe.cout)                               # refuse si élixir insuffisant
+        troupe = Troupe(self.nouvel_id(), joueur_id, type, x, y)
+        joueur.depenser(troupe.cout)   # validé juste avant : ne peut plus échouer
         self.troupes.append(troupe)
         joueur.troupes_ids.append(troupe.id)
         return troupe
