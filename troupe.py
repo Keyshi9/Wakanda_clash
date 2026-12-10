@@ -1,8 +1,8 @@
 """Classe Troupe (issue #5) : logique pure, sans Pygame.
 
 Une troupe est créée à partir d'un type (Soldat, Tank, Rapide) : ses
-statistiques viennent toutes de config.TROUPES. Le ciblage automatique et
-l'attaque viendront dans les tickets suivants.
+statistiques viennent toutes de config.TROUPES. Partie orchestre le ciblage et
+les attaques.
 """
 from math import hypot
 
@@ -27,6 +27,7 @@ class Troupe:
         self.degats = stats["degats"]
         self.vitesse = stats["vitesse"]
         self.cible = None
+        self.temps_depuis_derniere_attaque = 0.0
 
     @property
     def vivante(self):

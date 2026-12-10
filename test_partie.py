@@ -1,4 +1,4 @@
-"""Tests de la classe Partie (issue #10) : aucune fenêtre, aucun Pygame.
+"""Tests de Partie et des tickets #10, #13, #14 et #15, sans Pygame.
 
 Lancer :  python -m unittest test_partie -v
 """
@@ -8,7 +8,7 @@ import unittest
 
 from config import (
     JOUEUR, ADVERSAIRE, NB_TOURS, ELIXIR_DEPART, HAUTEUR_ARENE, LARGEUR,
-    PORTEE, RAYON_TROUPE, TROUPES,
+    PORTEE, RAYON_TROUPE, TROUPES, COUPS_PAR_SECONDE,
 )
 from partie import Partie, EN_COURS, TERMINEE
 from troupe import Troupe
@@ -48,11 +48,16 @@ class TestMettreAJour(unittest.TestCase):
         appels = []
         p._recharger_elixir = lambda dt: appels.append("elixir")
         p._lancer_vagues = lambda dt: appels.append("vagues")
+        p._cibler_troupes = lambda: appels.append("ciblage")
         p._deplacer_troupes = lambda dt: appels.append("mouvement")
         p._resoudre_combats = lambda dt: appels.append("combat")
+        p._nettoyer_unites_mortes = lambda: appels.append("nettoyage")
         p.verifier_victoire = lambda: appels.append("victoire")
         p.mettre_a_jour(0.1)
-        self.assertEqual(appels, ["elixir", "vagues", "mouvement", "combat", "victoire"])
+        self.assertEqual(
+            appels,
+            ["elixir", "vagues", "ciblage", "mouvement", "combat", "nettoyage", "victoire"],
+        )
 
     def test_l_elixir_se_recharge(self):
         p = Partie()
@@ -169,6 +174,214 @@ class TestMouvement(unittest.TestCase):
         troupe = self._troupe("Soldat")
         with self.assertRaises(ValueError):
             troupe.deplacer_vers(self._troupe("Soldat", 200, 100), -1)
+
+
+class TestCiblage(unittest.TestCase):
+    def _ajouter_troupe(self, partie, joueur_id, x, y, type="Soldat"):
+        troupe = Troupe(len(partie.troupes), joueur_id, type, x, y)
+        partie.troupes.append(troupe)
+        partie.joueurs[joueur_id].troupes_ids.append(troupe.id)
+        return troupe
+
+    def test_selectionne_la_troupe_ennemie_la_plus_proche(self):
+        p = Partie()
+        p.tours = []
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        proche = self._ajouter_troupe(p, ADVERSAIRE, 120, 100)
+        self._ajouter_troupe(p, ADVERSAIRE, 160, 100)
+
+        p._cibler_troupes()
+
+        self.assertIs(troupe.cible, proche)
+
+    def test_selectionne_une_tour_ennemie_si_elle_est_plus_proche(self):
+        p = Partie()
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        tour = p.tours_de(ADVERSAIRE)[0]
+        tour.x, tour.y = 120, 100
+        self._ajouter_troupe(p, ADVERSAIRE, 300, 100)
+
+        p._cibler_troupes()
+
+        self.assertIs(troupe.cible, tour)
+
+    def test_ignore_les_ennemis_morts_et_ne_cible_jamais_une_alliee(self):
+        p = Partie()
+        p.tours = []
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        alliee_proche = self._ajouter_troupe(p, JOUEUR, 101, 100)
+        ennemi_mort = self._ajouter_troupe(p, ADVERSAIRE, 100, 100)
+        ennemi_mort.recevoir_degats(ennemi_mort.pv_max)
+        ennemi_vivant = self._ajouter_troupe(p, ADVERSAIRE, 200, 100)
+
+        p._cibler_troupes()
+
+        self.assertIsNot(troupe.cible, alliee_proche)
+        self.assertIsNot(troupe.cible, ennemi_mort)
+        self.assertIs(troupe.cible, ennemi_vivant)
+
+    def test_aucune_cible_ennemie_vivante(self):
+        p = Partie()
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        for tour in p.tours_de(ADVERSAIRE):
+            tour.recevoir_degats(tour.pv_max)
+
+        p._cibler_troupes()
+
+        self.assertIsNone(troupe.cible)
+
+    def test_une_troupe_morte_ne_selectionne_pas_de_cible(self):
+        p = Partie()
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        troupe.recevoir_degats(troupe.pv_max)
+        self._ajouter_troupe(p, ADVERSAIRE, 110, 100)
+
+        p._cibler_troupes()
+
+        self.assertIsNone(troupe.cible)
+
+    def test_reselectionne_apres_la_mort_de_la_cible(self):
+        p = Partie()
+        p.tours = []
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        ancienne_cible = self._ajouter_troupe(p, ADVERSAIRE, 110, 100)
+        nouvelle_cible = self._ajouter_troupe(p, ADVERSAIRE, 150, 100)
+        p._cibler_troupes()
+        self.assertIs(troupe.cible, ancienne_cible)
+
+        ancienne_cible.recevoir_degats(ancienne_cible.pv_max)
+        p._cibler_troupes()
+
+        self.assertIs(troupe.cible, nouvelle_cible)
+
+    def test_reselectionne_si_la_cible_disparait(self):
+        p = Partie()
+        p.tours = []
+        troupe = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        ancienne_cible = self._ajouter_troupe(p, ADVERSAIRE, 110, 100)
+        nouvelle_cible = self._ajouter_troupe(p, ADVERSAIRE, 150, 100)
+        p._cibler_troupes()
+        self.assertIs(troupe.cible, ancienne_cible)
+
+        p.troupes.remove(ancienne_cible)
+        p._cibler_troupes()
+
+        self.assertIs(troupe.cible, nouvelle_cible)
+
+
+class TestCombat(unittest.TestCase):
+    def _combattants(self, type="Soldat", distance=PORTEE):
+        p = Partie()
+        p.tours = []
+        attaquant = Troupe(1, JOUEUR, type, 100, 100)
+        cible = Troupe(2, ADVERSAIRE, "Soldat", 100 + distance, 100)
+        attaquant.cible = cible
+        p.troupes.extend((attaquant, cible))
+        p.joueurs[JOUEUR].troupes_ids.append(attaquant.id)
+        p.joueurs[ADVERSAIRE].troupes_ids.append(cible.id)
+        return p, attaquant, cible
+
+    def test_attaque_quand_la_cible_est_a_portee(self):
+        p, attaquant, cible = self._combattants()
+
+        p._resoudre_combats(1 / COUPS_PAR_SECONDE)
+
+        self.assertEqual(cible.pv, cible.pv_max - attaquant.degats)
+
+    def test_aucune_attaque_hors_de_portee(self):
+        p, _, cible = self._combattants(distance=PORTEE + 1)
+
+        p._resoudre_combats(3 / COUPS_PAR_SECONDE)
+
+        self.assertEqual(cible.pv, cible.pv_max)
+
+    def test_degats_correspondent_au_type_de_troupe(self):
+        for type, stats in TROUPES.items():
+            with self.subTest(type=type):
+                p, _, cible = self._combattants(type)
+                p._resoudre_combats(1 / COUPS_PAR_SECONDE)
+                self.assertEqual(cible.pv, cible.pv_max - stats["degats"])
+
+    def test_cadence_et_temps_ecoule_dt(self):
+        p, attaquant, cible = self._combattants()
+        intervalle = 1 / COUPS_PAR_SECONDE
+
+        p._resoudre_combats(intervalle / 2)
+        self.assertEqual(cible.pv, cible.pv_max)
+        p._resoudre_combats(intervalle / 2)
+        self.assertEqual(cible.pv, cible.pv_max - attaquant.degats)
+        p._resoudre_combats(intervalle / 2)
+        self.assertEqual(cible.pv, cible.pv_max - attaquant.degats)
+
+    def test_un_dt_de_deux_secondes_permet_deux_attaques(self):
+        p, attaquant, cible = self._combattants()
+
+        p._resoudre_combats(2 / COUPS_PAR_SECONDE)
+
+        self.assertEqual(cible.pv, cible.pv_max - 2 * attaquant.degats)
+
+    def test_troupe_morte_est_retiree_et_ne_peut_plus_attaquer(self):
+        p, attaquant, cible = self._combattants("Tank")
+        cible.pv = attaquant.degats
+
+        p._resoudre_combats(1 / COUPS_PAR_SECONDE)
+        p._nettoyer_unites_mortes()
+
+        self.assertFalse(cible.vivante)
+        self.assertNotIn(cible, p.troupes)
+        self.assertEqual(p.joueurs[ADVERSAIRE].troupes_ids, [])
+        self.assertIsNone(attaquant.cible)
+
+    def test_attaquant_mort_ne_frappe_pas(self):
+        p, attaquant, cible = self._combattants()
+        attaquant.recevoir_degats(attaquant.pv_max)
+
+        p._resoudre_combats(2 / COUPS_PAR_SECONDE)
+
+        self.assertEqual(cible.pv, cible.pv_max)
+
+    def test_cible_morte_ne_recoit_pas_de_degats(self):
+        p, attaquant, cible = self._combattants()
+        cible.recevoir_degats(cible.pv_max)
+
+        p._resoudre_combats(2 / COUPS_PAR_SECONDE)
+
+        self.assertEqual(cible.pv, 0)
+        self.assertEqual(attaquant.temps_depuis_derniere_attaque, 0)
+
+    def test_tour_detruite_ne_peut_plus_etre_attaquee(self):
+        p = Partie()
+        attaquant = Troupe(1, JOUEUR, "Soldat", 100, 100)
+        tour = p.tours_de(ADVERSAIRE)[0]
+        tour.x, tour.y = 100 + PORTEE, 100
+        tour.pv = attaquant.degats
+        attaquant.cible = tour
+        p.troupes.append(attaquant)
+
+        p._resoudre_combats(1 / COUPS_PAR_SECONDE)
+        p._nettoyer_unites_mortes()
+        p._resoudre_combats(2 / COUPS_PAR_SECONDE)
+
+        self.assertFalse(tour.vivante)
+        self.assertIn(tour, p.tours)
+        self.assertEqual(tour.pv, 0)
+        self.assertIsNone(attaquant.cible)
+
+    def test_ciblage_mouvement_et_combat_sont_integres(self):
+        p = Partie()
+        attaquant = Troupe(1, JOUEUR, "Soldat", 100, 100)
+        tour = p.tours_de(ADVERSAIRE)[0]
+        tour.x, tour.y = 134, 100
+        p.troupes.append(attaquant)
+
+        p.mettre_a_jour(0.25)
+        self.assertIs(attaquant.cible, tour)
+        self.assertAlmostEqual(attaquant.x, 110)
+        self.assertEqual(tour.pv, tour.pv_max)
+
+        p.mettre_a_jour(0.75)
+
+        self.assertEqual(tour.pv, tour.pv_max - attaquant.degats)
 
 
 class TestSansPygame(unittest.TestCase):
