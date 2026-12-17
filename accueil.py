@@ -5,7 +5,7 @@ import pygame  # on importe la bibliothèque Pygame pour faire la fenêtre et le
 from interface import Interface  # l'affichage de la partie
 from hud import HUD  # le HUD (jauge d'élixir et boutons) de hud.py
 from fin import EcranFin  # l'écran de fin (Victoire / Défaite) de fin.py
-from partie import Partie  # l'état du jeu (sans Pygame)
+from partie import Partie, DeploiementRefuse  # l'état du jeu (sans Pygame) et l'erreur quand une pose est refusée
 from config import LARGEUR, HAUTEUR, FPS, BLANC, NOIR, GRIS, BLEU_BOUTON, BLEU_BORD, JOUEUR  # tous les réglages viennent de config.py
 
 
@@ -63,7 +63,14 @@ def main():
                     partie = Partie()  # on crée une partie neuve
                     ecran_actuel = "partie"  # on passe à l'écran de la partie
             elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "partie":  # clic pendant la partie
-                hud.clic(evenement.pos)  # le HUD regarde si on a cliqué sur un bouton de troupe
+                clic_sur_bouton = hud.clic(evenement.pos)  # le HUD regarde si on a cliqué sur un bouton de troupe
+                if not clic_sur_bouton:  # si le clic n'était pas sur un bouton, on essaie de poser la troupe choisie
+                    x = evenement.pos[0]  # position horizontale du clic
+                    y = evenement.pos[1]  # position verticale du clic
+                    try:  # on essaie de poser la troupe, la Partie vérifie si c'est permis
+                        partie.poser_troupe(JOUEUR, hud.selection, x, y)  # pose la troupe et retire son coût d'élixir
+                    except DeploiementRefuse:  # si la pose est refusée (pas d'élixir, mauvais camp...)
+                        pass  # pour l'instant on ne fait rien (le message viendra avec #22)
             elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "fin":  # clic sur l'écran de fin
                 if fin.clic_sur_accueil(evenement.pos):  # si le clic est sur « Retour à l'accueil »
                     ecran_actuel = "accueil"  # on revient à l'écran d'accueil
