@@ -91,6 +91,7 @@ class Partie:
                 self.joueurs[joueur_id].tours_ids.append(tour.id)
 
     def tours_de(self, joueur_id):
+        """Renvoie les tours (vivantes ou détruites) du joueur `joueur_id`."""
         return [t for t in self.tours if t.joueur_id == joueur_id]
 
     def verifier_deploiement(self, joueur_id, type, x, y):
@@ -119,15 +120,12 @@ class Partie:
         une ValueError), aucun élixir n'est retiré et aucune troupe n'est créée.
         """
         self.verifier_deploiement(joueur_id, type, x, y)
-        joueur = self.joueurs[joueur_id]
-        troupe = Troupe(self.nouvel_id(), joueur_id, type, x, y)
-        joueur.depenser(troupe.cout)   # validé juste avant : ne peut plus échouer
-        self.troupes.append(troupe)
-        joueur.troupes_ids.append(troupe.id)
-        return troupe
+        self.joueurs[joueur_id].depenser(TROUPES[type]["cout"])   # validé juste avant : ne peut plus échouer
+        return self.ajouter_troupe(joueur_id, type, x, y)
 
     @property
     def terminee(self):
+        """True une fois la partie finie (un camp a perdu ses trois tours)."""
         return self.phase == TERMINEE
 
     def mettre_a_jour(self, dt):
@@ -147,6 +145,7 @@ class Partie:
         self.verifier_victoire()
 
     def _recharger_elixir(self, dt):
+        """Ajoute à chaque joueur l'élixir produit pendant `dt` secondes (plafonné à 10)."""
         for joueur in self.joueurs.values():
             joueur.recharger_elixir(dt)
 
