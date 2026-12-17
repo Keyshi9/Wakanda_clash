@@ -1,11 +1,13 @@
-"""Classe Partie (issues #5 et #10) : l'état global du jeu, indépendant de Pygame.
+"""Classe Partie (issues #5, #10, #13, #14 et #15), indépendante de Pygame.
 
 Partie possède les joueurs, les tours et les troupes, fait avancer le temps
 et détecte la fin de partie. L'interface (interface.py) se contente de la lire.
 """
+from math import hypot
+
 from config import (
     LARGEUR, HAUTEUR_ARENE, MILIEU, TAILLE_TOUR, MARGE_TOUR, NB_TOURS,
-    JOUEUR, ADVERSAIRE, COULEURS_JOUEUR, TROUPES,
+    JOUEUR, ADVERSAIRE, COULEURS_JOUEUR, TROUPES, PORTEE, COUPS_PAR_SECONDE,
 )
 from joueur import Joueur
 from tour import Tour
@@ -131,7 +133,8 @@ class Partie:
     def mettre_a_jour(self, dt):
         """Fait avancer la partie de `dt` secondes (sans effet une fois la partie terminée).
 
-        Ordre d'un pas de temps : élixir, vagues, mouvement, combat, victoire.
+        Ordre d'un pas de temps : élixir, vagues, ciblage, mouvement, combat,
+        nettoyage des unités mortes, victoire.
         """
         if dt < 0:
             raise ValueError("dt ne peut pas être négatif")
@@ -140,8 +143,10 @@ class Partie:
         self.temps += dt
         self._recharger_elixir(dt)
         self._lancer_vagues(dt)
+        self._cibler_troupes()
         self._deplacer_troupes(dt)
         self._resoudre_combats(dt)
+        self._nettoyer_unites_mortes()
         self.verifier_victoire()
 
     def _recharger_elixir(self, dt):
@@ -149,20 +154,79 @@ class Partie:
         for joueur in self.joueurs.values():
             joueur.recharger_elixir(dt)
 
-    # Les trois étapes suivantes sont volontairement vides : elles seront remplies
-    # par les tickets vagues, mouvement/ciblage et combat. Elles sont déjà appelées
-    # dans le bon ordre par mettre_a_jour(), donc ces tickets n'auront qu'à les remplir.
     def _lancer_vagues(self, dt):
         """Fait apparaître chaque vague ennemie dont l'heure est arrivée (issue #16)."""
         for composition in self.vagues.vagues_dues(self.temps):
             for type, x, y in placement(composition):
                 self.ajouter_troupe(ADVERSAIRE, type, x, y)
 
+    def _cibler_troupes(self):
+        """Attribue à chaque troupe vivante l'unité ennemie vivante la plus proche."""
+        unites_vivantes = [
+            unite for unite in self.troupes + self.tours if unite.vivante
+        ]
+        for troupe in self.troupes:
+            if not troupe.vivante:
+                troupe.cible = None
+                continue
+            ennemis = [
+                unite for unite in unites_vivantes
+                if unite.joueur_id != troupe.joueur_id
+            ]
+            troupe.cible = min(
+                ennemis,
+                key=lambda unite: hypot(unite.x - troupe.x, unite.y - troupe.y),
+                default=None,
+            )
+
+    def _cible_ennemie_valide(self, troupe, cible):
+        """Indique si la cible est une unité présente, vivante et adverse."""
+        return (
+            cible is not None
+            and cible.vivante
+            and cible.joueur_id != troupe.joueur_id
+            and (cible in self.troupes or cible in self.tours)
+        )
+
     def _deplacer_troupes(self, dt):
-        """Fera avancer et cibler les troupes (ticket mouvement)."""
+        """Déplace les troupes vivantes vers leur cible vivante."""
+        for troupe in self.troupes:
+            if self._cible_ennemie_valide(troupe, troupe.cible):
+                troupe.deplacer_vers(troupe.cible, dt)
 
     def _resoudre_combats(self, dt):
-        """Fera frapper les troupes et retirera les unités détruites (ticket combat)."""
+        """Fait attaquer à cadence fixe les troupes à portée de leur cible."""
+        intervalle_attaque = 1 / COUPS_PAR_SECONDE
+        for troupe in self.troupes:
+            cible = troupe.cible
+            if not troupe.vivante or not self._cible_ennemie_valide(troupe, cible):
+                continue
+            if hypot(cible.x - troupe.x, cible.y - troupe.y) > PORTEE:
+                continue
+
+            troupe.temps_depuis_derniere_attaque += dt
+            while troupe.temps_depuis_derniere_attaque + 1e-12 >= intervalle_attaque:
+                troupe.temps_depuis_derniere_attaque = max(
+                    0.0, troupe.temps_depuis_derniere_attaque - intervalle_attaque
+                )
+                cible.recevoir_degats(troupe.degats)
+                if not cible.vivante:
+                    troupe.temps_depuis_derniere_attaque = 0.0
+                    break
+
+    def _nettoyer_unites_mortes(self):
+        """Retire les troupes mortes et efface les cibles devenues invalides."""
+        troupes_mortes = [troupe for troupe in self.troupes if not troupe.vivante]
+        ids_morts = {troupe.id for troupe in troupes_mortes}
+        self.troupes = [troupe for troupe in self.troupes if troupe.vivante]
+        for joueur in self.joueurs.values():
+            joueur.troupes_ids = [
+                troupe_id for troupe_id in joueur.troupes_ids
+                if troupe_id not in ids_morts
+            ]
+        for troupe in self.troupes:
+            if not self._cible_ennemie_valide(troupe, troupe.cible):
+                troupe.cible = None
 
     def verifier_victoire(self):
         """Termine la partie dès que les trois tours d'un camp sont détruites (issue #17).
