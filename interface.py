@@ -9,6 +9,7 @@ from config import (
     BLEU_PALE, ROUGE_PALE, GRIS_LIGNE, FOND_HUD, TEXTE, TAILLE_TOUR, RAYON_TROUPE,
 )
 from config import BLANC, HAUTEUR_BARRE_PV, ECART_BARRE_PV, VERT_PV, FOND_BARRE_PV  # réglages des PV (#19)
+from config import GRIS_TOUR_DETRUITE  # couleur d'une tour détruite (#19)
 
 
 class Interface:
@@ -43,6 +44,15 @@ class Interface:
         y_barre = tour.y - TAILLE_TOUR // 2 - ECART_BARRE_PV  # la barre se place juste au-dessus de la tour
         self._dessiner_barre_pv(ecran, tour.x, y_barre, TAILLE_TOUR, tour.pv, tour.pv_max)  # barre de vie de la tour
 
+    def _dessiner_tour_detruite(self, ecran, tour):
+        """Dessine une tour détruite : un carré gris barré d'une croix blanche."""
+        rect = pygame.Rect(0, 0, TAILLE_TOUR, TAILLE_TOUR)  # même taille qu'une tour normale
+        rect.center = (tour.x, tour.y)  # au même endroit que la tour
+        pygame.draw.rect(ecran, GRIS_TOUR_DETRUITE, rect, border_radius=6)  # carré gris
+        marge = 10  # la croix ne touche pas les bords du carré
+        pygame.draw.line(ecran, BLANC, (rect.left + marge, rect.top + marge), (rect.right - marge, rect.bottom - marge), 4)  # premier trait de la croix
+        pygame.draw.line(ecran, BLANC, (rect.right - marge, rect.top + marge), (rect.left + marge, rect.bottom - marge), 4)  # deuxième trait de la croix
+
     def draw(self, ecran, partie):
         """Dessine l'état actuel de `partie`."""
         ecran.fill(BLEU_PALE, (0, 0, LARGEUR, MILIEU))
@@ -54,6 +64,8 @@ class Interface:
         for tour in partie.tours:
             if tour.vivante:
                 self._dessiner_tour(ecran, tour, partie.joueurs[tour.joueur_id].couleur)
+            else:  # la tour est détruite : on la laisse visible, mais en gris (#19)
+                self._dessiner_tour_detruite(ecran, tour)  # carré gris avec une croix
         for troupe in partie.troupes:
             if troupe.vivante:
                 pygame.draw.circle(ecran, partie.joueurs[troupe.joueur_id].couleur,

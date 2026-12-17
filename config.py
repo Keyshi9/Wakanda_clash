@@ -73,6 +73,7 @@ HAUTEUR_BARRE_PV = 5               # épaisseur de la barre, en pixels
 ECART_BARRE_PV = 6                 # espace entre la barre et la tour ou la troupe, en pixels
 VERT_PV = (60, 180, 140)           # couleur des PV restants
 FOND_BARRE_PV = (200, 200, 200)    # couleur des PV perdus
+GRIS_TOUR_DETRUITE = (175, 175, 175)  # couleur d'une tour détruite (#19)
 
 # ---------------------------------------------------------------------------
 # Combat (identique pour toutes les troupes)
