@@ -15,6 +15,16 @@ from troupe import Troupe
 
 
 class TestEtatInitial(unittest.TestCase):
+    def test_stats_exactes_des_trois_types(self):
+        self.assertEqual(
+            TROUPES,
+            {
+                "Soldat": {"cout": 3, "pv": 100, "degats": 20, "vitesse": 40},
+                "Tank": {"cout": 5, "pv": 300, "degats": 30, "vitesse": 20},
+                "Rapide": {"cout": 2, "pv": 60, "degats": 10, "vitesse": 70},
+            },
+        )
+
     def test_etat_de_depart(self):
         p = Partie()
         self.assertEqual(p.phase, EN_COURS)
@@ -250,9 +260,31 @@ class TestCiblage(unittest.TestCase):
         self.assertIs(troupe.cible, ancienne_cible)
 
         ancienne_cible.recevoir_degats(ancienne_cible.pv_max)
+        p._nettoyer_unites_mortes()
         p._cibler_troupes()
 
+        self.assertNotIn(ancienne_cible, p.troupes)
+        self.assertIsNot(troupe.cible, ancienne_cible)
         self.assertIs(troupe.cible, nouvelle_cible)
+
+    def test_troupe_morte_nettoyee_n_est_plus_ciblee(self):
+        p = Partie()
+        p.tours = []
+        troupe_vivante = self._ajouter_troupe(p, JOUEUR, 100, 100)
+        ancienne_cible = self._ajouter_troupe(p, ADVERSAIRE, 110, 100)
+        nouvelle_cible = self._ajouter_troupe(p, ADVERSAIRE, 170, 100)
+
+        p._cibler_troupes()
+        self.assertIs(troupe_vivante.cible, ancienne_cible)
+
+        ancienne_cible.recevoir_degats(ancienne_cible.pv_max)
+        p._nettoyer_unites_mortes()
+        p._cibler_troupes()
+
+        self.assertNotIn(ancienne_cible, p.troupes)
+        self.assertIs(troupe_vivante.cible, nouvelle_cible)
+        self.assertTrue(troupe_vivante.vivante)
+        self.assertTrue(nouvelle_cible.vivante)
 
     def test_reselectionne_si_la_cible_disparait(self):
         p = Partie()
@@ -301,6 +333,26 @@ class TestCombat(unittest.TestCase):
                 p, _, cible = self._combattants(type)
                 p._resoudre_combats(1 / COUPS_PAR_SECONDE)
                 self.assertEqual(cible.pv, cible.pv_max - stats["degats"])
+
+    def test_duel_soldat_contre_rapide_laisse_70_pv(self):
+        p = Partie()
+        p.tours = []
+        soldat = Troupe(1, JOUEUR, "Soldat", 100, 100)
+        rapide = Troupe(2, ADVERSAIRE, "Rapide", 100 + PORTEE, 100)
+        soldat.cible = rapide
+        rapide.cible = soldat
+        p.troupes.extend((soldat, rapide))
+        p.joueurs[JOUEUR].troupes_ids.append(soldat.id)
+        p.joueurs[ADVERSAIRE].troupes_ids.append(rapide.id)
+
+        for _ in range(3):
+            p._resoudre_combats(1 / COUPS_PAR_SECONDE)
+
+        p._nettoyer_unites_mortes()
+        self.assertTrue(soldat.vivante)
+        self.assertFalse(rapide.vivante)
+        self.assertEqual(soldat.pv, 70)
+        self.assertNotIn(rapide, p.troupes)
 
     def test_cadence_et_temps_ecoule_dt(self):
         p, attaquant, cible = self._combattants()

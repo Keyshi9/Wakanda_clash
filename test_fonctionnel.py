@@ -17,6 +17,8 @@ import unittest
 
 from config import (JOUEUR, ADVERSAIRE, MILIEU, LARGEUR, ELIXIR_MAX, NB_TOURS, FPS, VAGUES)
 from partie import Partie, DeploiementRefuse, REFUS_CAMP_ADVERSE, REFUS_PARTIE_TERMINEE
+from troupe import Troupe
+from config import PORTEE, COUPS_PAR_SECONDE
 
 PAS = 1 / FPS                       # durée d'une image
 
@@ -210,10 +212,18 @@ class TestMoteurComplet(unittest.TestCase):
 
     def test_les_unites_mortes_disparaissent_de_la_partie(self):
         p = Partie()
-        p.joueurs[JOUEUR].elixir = ELIXIR_MAX
-        for x in (120, 240, 360):
-            p.poser_troupe(JOUEUR, "Soldat", x, 250)
-        simuler(p, 120)
+        p.tours = []
+        attaquant = Troupe(p.nouvel_id(), JOUEUR, "Soldat", 100, 100)
+        cible = Troupe(p.nouvel_id(), ADVERSAIRE, "Rapide", 100 + PORTEE, 100)
+        attaquant.cible = cible
+        p.troupes.extend((attaquant, cible))
+
+        self.assertTrue(cible.vivante)
+        p._resoudre_combats(3 / COUPS_PAR_SECONDE)
+        p._nettoyer_unites_mortes()
+
+        self.assertFalse(cible.vivante)
+        self.assertNotIn(cible, p.troupes)
         self.assertTrue(all(t.vivante for t in p.troupes))
 
 

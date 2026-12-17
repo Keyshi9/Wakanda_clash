@@ -61,6 +61,7 @@ def main():
             if evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "accueil":  # clic pendant l'accueil
                 if accueil.clic_sur_jouer(evenement.pos):  # si le clic est sur le bouton « Jouer »
                     partie = Partie()  # on crée une partie neuve
+                    hud.selection = None  # une nouvelle partie démarre sans troupe choisie
                     ecran_actuel = "partie"  # on passe à l'écran de la partie
             elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "partie":  # clic pendant la partie
                 clic_sur_bouton = hud.clic(evenement.pos)  # le HUD regarde si on a cliqué sur un bouton de troupe
@@ -74,15 +75,6 @@ def main():
             elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "fin":  # clic sur l'écran de fin
                 if fin.clic_sur_accueil(evenement.pos):  # si le clic est sur « Retour à l'accueil »
                     ecran_actuel = "accueil"  # on revient à l'écran d'accueil
-
-            # Test provisoire : touche V = victoire, touche D = défaite (à retirer quand le combat marchera)
-            if evenement.type == pygame.KEYDOWN and ecran_actuel == "partie":  # touche pendant la partie
-                if evenement.key == pygame.K_v:  # si c'est la touche V
-                    fin.choisir_resultat(True)  # on simule une victoire
-                    ecran_actuel = "fin"  # on passe à l'écran de fin
-                elif evenement.key == pygame.K_d:  # si c'est la touche D
-                    fin.choisir_resultat(False)  # on simule une défaite
-                    ecran_actuel = "fin"  # on passe à l'écran de fin
 
         if ecran_actuel == "partie":  # si une partie est en cours
             partie.mettre_a_jour(dt)  # on fait avancer le temps (élixir...)

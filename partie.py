@@ -196,23 +196,40 @@ class Partie:
 
     def _resoudre_combats(self, dt):
         """Fait attaquer à cadence fixe les troupes à portée de leur cible."""
+        if dt < 0:
+            raise ValueError("dt ne peut pas être négatif")
         intervalle_attaque = 1 / COUPS_PAR_SECONDE
+        vivantes_avant = {
+            unite.id for unite in self.troupes + self.tours if unite.vivante
+        }
+        attaques = []
         for troupe in self.troupes:
             cible = troupe.cible
-            if not troupe.vivante or not self._cible_ennemie_valide(troupe, cible):
+            if troupe.id not in vivantes_avant:
+                continue
+            if not self._cible_ennemie_valide(troupe, cible):
                 continue
             if hypot(cible.x - troupe.x, cible.y - troupe.y) > PORTEE:
                 continue
 
             troupe.temps_depuis_derniere_attaque += dt
+            nombre_attaques = 0
             while troupe.temps_depuis_derniere_attaque + 1e-12 >= intervalle_attaque:
                 troupe.temps_depuis_derniere_attaque = max(
                     0.0, troupe.temps_depuis_derniere_attaque - intervalle_attaque
                 )
-                cible.recevoir_degats(troupe.degats)
-                if not cible.vivante:
-                    troupe.temps_depuis_derniere_attaque = 0.0
-                    break
+                nombre_attaques += 1
+            if nombre_attaques:
+                attaques.append((troupe, cible, nombre_attaques))
+
+        # Les coups du même pas sont résolus ensemble afin qu'un duel soit loyal :
+        # une unité peut contre-attaquer avant qu'une unité tombée soit nettoyée.
+        for attaquant, cible, nombre in attaques:
+            if (
+                attaquant.id in vivantes_avant
+                and cible.id in vivantes_avant
+            ):
+                cible.recevoir_degats(attaquant.degats * nombre)
 
     def _nettoyer_unites_mortes(self):
         """Retire les troupes mortes et efface les cibles devenues invalides."""
