@@ -15,6 +15,7 @@ HAUTEUR = 800                      # hauteur de la fenêtre en pixels
 HAUTEUR_ARENE = 640                # hauteur de l'arène ; le reste (en bas) est le HUD
 MILIEU = HAUTEUR_ARENE // 2        # y de la ligne pointillée centrale
 FPS = 60                           # images par seconde
+DUREE_MESSAGE = 2                  # durée d'affichage d'un message de refus, en secondes (#22)
 
 # ---------------------------------------------------------------------------
 # Joueurs (identifiants)

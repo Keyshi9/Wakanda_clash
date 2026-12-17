@@ -69,8 +69,8 @@ def main():
                     y = evenement.pos[1]  # position verticale du clic
                     try:  # on essaie de poser la troupe, la Partie vérifie si c'est permis
                         partie.poser_troupe(JOUEUR, hud.selection, x, y)  # pose la troupe et retire son coût d'élixir
-                    except DeploiementRefuse:  # si la pose est refusée (pas d'élixir, mauvais camp...)
-                        pass  # pour l'instant on ne fait rien (le message viendra avec #22)
+                    except DeploiementRefuse as refus:  # si la pose est refusée (pas d'élixir, mauvais camp...)
+                        hud.montrer_message(refus.message)  # le HUD affiche le message court donné par la Partie (#22)
             elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "fin":  # clic sur l'écran de fin
                 if fin.clic_sur_accueil(evenement.pos):  # si le clic est sur « Retour à l'accueil »
                     ecran_actuel = "accueil"  # on revient à l'écran d'accueil
