@@ -15,6 +15,7 @@ HAUTEUR = 800                      # hauteur de la fenêtre en pixels
 HAUTEUR_ARENE = 640                # hauteur de l'arène ; le reste (en bas) est le HUD
 MILIEU = HAUTEUR_ARENE // 2        # y de la ligne pointillée centrale
 FPS = 60                           # images par seconde
+DUREE_MESSAGE = 2                  # durée d'affichage d'un message de refus, en secondes (#22)
 
 # ---------------------------------------------------------------------------
 # Joueurs (identifiants)
@@ -67,6 +68,12 @@ TYPES_TROUPES = tuple(TROUPES)     # ordre des boutons : Soldat, Tank, Rapide
 
 RAYON_TROUPE = 8                   # rayon du point dessiné, en pixels
 
+# Barres de points de vie au-dessus des tours et des troupes (#19)
+HAUTEUR_BARRE_PV = 5               # épaisseur de la barre, en pixels
+ECART_BARRE_PV = 6                 # espace entre la barre et la tour ou la troupe, en pixels
+VERT_PV = (60, 180, 140)           # couleur des PV restants
+FOND_BARRE_PV = (200, 200, 200)    # couleur des PV perdus
+
 # ---------------------------------------------------------------------------
 # Combat (identique pour toutes les troupes)
 # ---------------------------------------------------------------------------
@@ -86,3 +93,4 @@ VAGUES = [
 ]
 INTERVALLE_VAGUES = 25             # ensuite : une vague toutes les 25 secondes...
 VAGUE_CROISSANCE = {"Soldat": 1}   # ...qui ajoute ces troupes à chaque nouvelle vague
+Y_APPARITION_ADVERSE = HAUTEUR_ARENE - 100   # y où naissent les troupes adverses (devant leurs tours)

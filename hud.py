@@ -6,6 +6,7 @@ import pygame  # on importe Pygame pour dessiner
 from config import LARGEUR, HAUTEUR_ARENE, ELIXIR_MAX, NOIR, BLANC  # réglages communs de config.py
 from config import BLEU_BOUTON as BLEU_PALE, BLEU_BORD as BLEU  # couleurs du bouton sélectionné
 from config import TROUPES as STATS_TROUPES, TYPES_TROUPES  # statistiques et ordre des troupes
+from config import ROUGE_TOUR, DUREE_MESSAGE  # couleur et durée du message de refus (#22)
 
 # --- Couleurs propres au HUD (rouge, vert, bleu) ---
 GRIS = (190, 190, 190)  # couleur du bord d'un segment vide et d'un bouton normal
@@ -22,6 +23,8 @@ class HUD:
         self.police = pygame.font.SysFont("arial", 18)  # police normale
         self.petite_police = pygame.font.SysFont("arial", 14)  # petite police pour les coûts
         self.selection = None  # au départ, aucune troupe n'est choisie
+        self.message = ""  # message de refus à afficher (vide = aucun message)
+        self.fin_message = 0  # moment (en millisecondes) où le message doit disparaître
 
         self.boutons = []  # liste des rectangles des trois boutons
         largeur_bouton = 120  # largeur d'un bouton en pixels
@@ -35,8 +38,15 @@ class HUD:
         for i in range(3):  # on teste les trois boutons
             if self.boutons[i].collidepoint(position):  # si la souris est dans ce bouton
                 self.selection = TROUPES[i][0]  # on retient le nom de la troupe choisie
+                self.message = ""  # on efface l'ancien message de refus, puisque le joueur vient de choisir
                 return True  # on dit que le clic a été utilisé
         return False  # le clic n'était sur aucun bouton
+
+    def montrer_message(self, texte):
+        """Retient un message de refus et le garde affiché pendant DUREE_MESSAGE secondes."""
+        self.message = texte  # on garde le texte du message
+        maintenant = pygame.time.get_ticks()  # temps écoulé depuis le lancement du jeu, en millisecondes
+        self.fin_message = maintenant + DUREE_MESSAGE * 1000  # le message disparaîtra dans DUREE_MESSAGE secondes
 
     def cout_selection(self):
         """Renvoie le coût de la troupe choisie, ou None si rien n'est choisi."""
@@ -74,7 +84,11 @@ class HUD:
             prix = self.petite_police.render("coût " + str(cout), True, NOIR)  # texte du coût
             ecran.blit(prix, prix.get_rect(center=(bouton.centerx, bouton.y + 40)))  # en bas du bouton
 
-        # --- Coût de la troupe choisie ---
-        if self.selection is not None:  # seulement si une troupe est choisie
+        # --- Message de refus (#22) ou coût de la troupe choisie ---
+        maintenant = pygame.time.get_ticks()  # temps actuel en millisecondes
+        if self.message != "" and maintenant < self.fin_message:  # s'il y a un message et que son temps n'est pas fini
+            alerte = self.police.render(self.message, True, ROUGE_TOUR)  # on écrit le message en rouge
+            ecran.blit(alerte, alerte.get_rect(center=(LARGEUR // 2, HAUTEUR_ARENE + 140)))  # sous les boutons
+        elif self.selection is not None:  # sinon, seulement si une troupe est choisie
             info = self.petite_police.render(self.selection + " choisi : coût " + str(self.cout_selection()), True, NOIR)
             ecran.blit(info, info.get_rect(center=(LARGEUR // 2, HAUTEUR_ARENE + 140)))  # sous les boutons

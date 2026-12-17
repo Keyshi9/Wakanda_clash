@@ -8,6 +8,7 @@ from config import (
     LARGEUR, HAUTEUR, HAUTEUR_ARENE, MILIEU,
     BLEU_PALE, ROUGE_PALE, GRIS_LIGNE, FOND_HUD, TEXTE, TAILLE_TOUR, RAYON_TROUPE,
 )
+from config import BLANC, HAUTEUR_BARRE_PV, ECART_BARRE_PV, VERT_PV, FOND_BARRE_PV  # réglages des PV (#19)
 
 
 class Interface:
@@ -15,6 +16,16 @@ class Interface:
 
     def __init__(self):
         self.police = pygame.font.SysFont("arial", 18)
+        self.petite_police = pygame.font.SysFont("arial", 13, bold=True)  # police pour le nombre de PV des tours
+
+    def _dessiner_barre_pv(self, ecran, x, y, largeur, pv, pv_max):
+        """Dessine une barre de vie centrée en (x, y) : verte pour les PV restants, grise pour les PV perdus."""
+        fond = pygame.Rect(0, 0, largeur, HAUTEUR_BARRE_PV)  # rectangle de toute la barre
+        fond.center = (int(x), int(y))  # on place la barre à l'endroit demandé
+        pygame.draw.rect(ecran, FOND_BARRE_PV, fond)  # on dessine d'abord la barre entière en gris
+        largeur_pleine = int(largeur * pv / pv_max)  # longueur de la partie verte, selon les PV qui restent
+        pleine = pygame.Rect(fond.x, fond.y, largeur_pleine, HAUTEUR_BARRE_PV)  # rectangle de la partie verte
+        pygame.draw.rect(ecran, VERT_PV, pleine)  # on dessine les PV restants en vert par-dessus
 
     def _ligne_pointillee(self, ecran):
         longueur, espace = 12, 8
@@ -25,6 +36,10 @@ class Interface:
         rect = pygame.Rect(0, 0, TAILLE_TOUR, TAILLE_TOUR)
         rect.center = (tour.x, tour.y)
         pygame.draw.rect(ecran, couleur, rect, border_radius=6)
+        texte_pv = self.petite_police.render(str(int(tour.pv)), True, BLANC)  # nombre de PV écrit en blanc
+        ecran.blit(texte_pv, texte_pv.get_rect(center=rect.center))  # on l'écrit au milieu de la tour
+        y_barre = tour.y - TAILLE_TOUR // 2 - ECART_BARRE_PV  # la barre se place juste au-dessus de la tour
+        self._dessiner_barre_pv(ecran, tour.x, y_barre, TAILLE_TOUR, tour.pv, tour.pv_max)  # barre de vie de la tour
 
     def draw(self, ecran, partie):
         """Dessine l'état actuel de `partie`."""
@@ -41,6 +56,9 @@ class Interface:
             if troupe.vivante:
                 pygame.draw.circle(ecran, partie.joueurs[troupe.joueur_id].couleur,
                                    (int(troupe.x), int(troupe.y)), RAYON_TROUPE)
+                largeur_barre = RAYON_TROUPE * 2 + 4  # la barre est un peu plus large que la troupe
+                y_barre = troupe.y - RAYON_TROUPE - ECART_BARRE_PV  # la barre se place juste au-dessus de la troupe
+                self._dessiner_barre_pv(ecran, troupe.x, y_barre, largeur_barre, troupe.pv, troupe.pv_max)  # barre de vie
 
         # zone HUD vide (élixir et boutons viendront plus tard)
         ecran.fill(FOND_HUD, (0, HAUTEUR_ARENE, LARGEUR, HAUTEUR - HAUTEUR_ARENE))
