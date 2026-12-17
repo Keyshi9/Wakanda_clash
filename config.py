@@ -68,6 +68,12 @@ TYPES_TROUPES = tuple(TROUPES)     # ordre des boutons : Soldat, Tank, Rapide
 
 RAYON_TROUPE = 8                   # rayon du point dessiné, en pixels
 
+# Barres de points de vie au-dessus des tours et des troupes (#19)
+HAUTEUR_BARRE_PV = 5               # épaisseur de la barre, en pixels
+ECART_BARRE_PV = 6                 # espace entre la barre et la tour ou la troupe, en pixels
+VERT_PV = (60, 180, 140)           # couleur des PV restants
+FOND_BARRE_PV = (200, 200, 200)    # couleur des PV perdus
+
 # ---------------------------------------------------------------------------
 # Combat (identique pour toutes les troupes)
 # ---------------------------------------------------------------------------
