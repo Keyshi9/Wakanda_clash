@@ -28,11 +28,13 @@ class Interface:
         pygame.draw.rect(ecran, VERT_PV, pleine)  # on dessine les PV restants en vert par-dessus
 
     def _ligne_pointillee(self, ecran):
+        """Dessine la ligne pointillée qui sépare le camp du joueur du camp adverse."""
         longueur, espace = 12, 8
         for x in range(0, LARGEUR, longueur + espace):
             pygame.draw.line(ecran, GRIS_LIGNE, (x, MILIEU), (min(x + longueur, LARGEUR), MILIEU), 2)
 
     def _dessiner_tour(self, ecran, tour, couleur):
+        """Dessine une tour : carré de la couleur de son camp, nombre de PV et barre de vie."""
         rect = pygame.Rect(0, 0, TAILLE_TOUR, TAILLE_TOUR)
         rect.center = (tour.x, tour.y)
         pygame.draw.rect(ecran, couleur, rect, border_radius=6)
@@ -60,6 +62,6 @@ class Interface:
                 y_barre = troupe.y - RAYON_TROUPE - ECART_BARRE_PV  # la barre se place juste au-dessus de la troupe
                 self._dessiner_barre_pv(ecran, troupe.x, y_barre, largeur_barre, troupe.pv, troupe.pv_max)  # barre de vie
 
-        # zone HUD vide (élixir et boutons viendront plus tard)
+        # fond de la zone HUD : la jauge d'élixir et les boutons sont dessinés par hud.py
         ecran.fill(FOND_HUD, (0, HAUTEUR_ARENE, LARGEUR, HAUTEUR - HAUTEUR_ARENE))
         pygame.draw.line(ecran, GRIS_LIGNE, (0, HAUTEUR_ARENE), (LARGEUR, HAUTEUR_ARENE), 1)

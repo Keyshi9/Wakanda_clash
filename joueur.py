@@ -20,6 +20,7 @@ class Joueur:
         self.elixir = min(ELIXIR_MAX, self.elixir + ELIXIR_PAR_SECONDE * secondes)
 
     def peut_payer(self, cout):
+        """True si le joueur a au moins `cout` d'élixir."""
         return self.elixir >= cout
 
     def depenser(self, cout):
