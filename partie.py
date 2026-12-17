@@ -209,7 +209,9 @@ class Partie:
                 continue
             if not self._cible_ennemie_valide(troupe, cible):
                 continue
-            if hypot(cible.x - troupe.x, cible.y - troupe.y) > PORTEE:
+            # petite marge : les calculs à virgule donnent parfois 24.000000000000004 au lieu de 24,
+            # et la troupe restait collée à sa cible sans jamais frapper
+            if hypot(cible.x - troupe.x, cible.y - troupe.y) > PORTEE + 1e-9:
                 continue
 
             troupe.temps_depuis_derniere_attaque += dt

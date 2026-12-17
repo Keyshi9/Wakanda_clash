@@ -61,8 +61,8 @@ def detruire_une_tour(partie, joueur_id):
 
 
 class TestLesVaguesApparaissentAuBonMoment(unittest.TestCase):
-    def test_calendrier_complet_sur_130_secondes(self):
-        """2 Soldats à 15 s, 3 à 40 s, 3+1 à 65 s, 2+1 à 90 s, 3+1+1 à 115 s."""
+    def test_calendrier_complet_sur_80_secondes(self):
+        """2 Soldats à 10 s, 3+2 à 24 s, 4+1 à 40 s, 5+2 à 56 s, 5+2+1 à 72 s."""
         p = partie_immobile()
         apparitions = []                                # (temps, nombre de troupes apparues)
         deja = [0]
@@ -72,7 +72,7 @@ class TestLesVaguesApparaissentAuBonMoment(unittest.TestCase):
                 apparitions.append((partie.temps, len(partie.troupes) - deja[0]))
                 deja[0] = len(partie.troupes)
 
-        simuler(p, 130, observer)
+        simuler(p, 80, observer)
 
         self.assertEqual(len(apparitions), len(VAGUES), "une vague manque ou apparaît en double")
         for (temps, nombre), (instant, composition) in zip(apparitions, VAGUES):
@@ -82,7 +82,7 @@ class TestLesVaguesApparaissentAuBonMoment(unittest.TestCase):
 
     def test_rien_avant_la_premiere_vague(self):
         p = partie_immobile()
-        simuler(p, 14.9)
+        simuler(p, 9.9)
         self.assertEqual(p.troupes, [])
 
     def test_les_troupes_des_vagues_sont_toutes_rouges_et_dans_le_camp_du_bas(self):

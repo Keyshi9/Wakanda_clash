@@ -45,7 +45,7 @@ COULEURS_JOUEUR = {JOUEUR: BLEU_TOUR, ADVERSAIRE: ROUGE_TOUR}
 # Tours (3 par camp, identiques)
 # ---------------------------------------------------------------------------
 NB_TOURS = 3                       # tours par camp
-PV_TOUR = 1000                     # points de vie d'une tour (proposition)
+PV_TOUR = 700                      # points de vie d'une tour (équilibrage #30 : parties plus courtes)
 TAILLE_TOUR = 44                   # côté du carré dessiné, en pixels
 MARGE_TOUR = 40                    # distance entre la tour et le bord haut/bas de l'arène
 
@@ -60,9 +60,9 @@ ELIXIR_PAR_SECONDE = 0.5           # 1 élixir toutes les 2 secondes
 # Troupes : coût (élixir), PV, dégâts par coup, vitesse (pixels/seconde)
 # ---------------------------------------------------------------------------
 TROUPES = {
-    "Soldat": {"cout": 3, "pv": 100, "degats": 20, "vitesse": 40},   # polyvalent
-    "Tank":   {"cout": 5, "pv": 300, "degats": 30, "vitesse": 20},   # résistant et lent
-    "Rapide": {"cout": 2, "pv": 60,  "degats": 10, "vitesse": 70},   # mobile et fragile
+    "Soldat": {"cout": 3, "pv": 100, "degats": 20, "vitesse": 60},   # polyvalent
+    "Tank":   {"cout": 5, "pv": 300, "degats": 30, "vitesse": 30},   # résistant et lent
+    "Rapide": {"cout": 2, "pv": 60,  "degats": 10, "vitesse": 100},  # mobile et fragile
 }
 TYPES_TROUPES = tuple(TROUPES)     # ordre des boutons : Soldat, Tank, Rapide
 
@@ -74,24 +74,27 @@ ECART_BARRE_PV = 6                 # espace entre la barre et la tour ou la trou
 VERT_PV = (60, 180, 140)           # couleur des PV restants
 FOND_BARRE_PV = (200, 200, 200)    # couleur des PV perdus
 GRIS_TOUR_DETRUITE = (175, 175, 175)  # couleur d'une tour détruite (#19)
+JAUNE_COUP = (255, 190, 0)         # couleur du trait dessiné quand une troupe frappe
+DUREE_COUP = 0.15                  # durée d'affichage du trait après un coup, en secondes
 
 # ---------------------------------------------------------------------------
 # Combat (identique pour toutes les troupes)
 # ---------------------------------------------------------------------------
 PORTEE = 24                        # distance (px) à laquelle une troupe s'arrête pour frapper
-COUPS_PAR_SECONDE = 1              # cadence d'attaque : un coup par seconde
+COUPS_PAR_SECONDE = 2              # cadence d'attaque : deux coups par seconde (équilibrage #30)
 
 # ---------------------------------------------------------------------------
 # Vagues ennemies (l'adversaire n'a pas d'élixir)
 # ---------------------------------------------------------------------------
 # (secondes après le début, composition)
+# Équilibrage (#30) : vagues plus tôt et plus grosses, car le jeu était trop facile
 VAGUES = [
-    (15,  {"Soldat": 2}),
-    (40,  {"Soldat": 3}),
-    (65,  {"Soldat": 3, "Rapide": 1}),
-    (90,  {"Soldat": 2, "Tank": 1}),
-    (115, {"Soldat": 3, "Rapide": 1, "Tank": 1}),
+    (10,  {"Soldat": 2}),
+    (24,  {"Soldat": 3, "Rapide": 2}),
+    (40,  {"Soldat": 4, "Tank": 1}),
+    (56,  {"Soldat": 5, "Rapide": 2}),
+    (72,  {"Soldat": 5, "Rapide": 2, "Tank": 1}),
 ]
-INTERVALLE_VAGUES = 25             # ensuite : une vague toutes les 25 secondes...
+INTERVALLE_VAGUES = 20             # ensuite : une vague toutes les 20 secondes...
 VAGUE_CROISSANCE = {"Soldat": 1}   # ...qui ajoute ces troupes à chaque nouvelle vague
 Y_APPARITION_ADVERSE = HAUTEUR_ARENE - 100   # y où naissent les troupes adverses (devant leurs tours)

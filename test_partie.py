@@ -19,9 +19,9 @@ class TestEtatInitial(unittest.TestCase):
         self.assertEqual(
             TROUPES,
             {
-                "Soldat": {"cout": 3, "pv": 100, "degats": 20, "vitesse": 40},
-                "Tank": {"cout": 5, "pv": 300, "degats": 30, "vitesse": 20},
-                "Rapide": {"cout": 2, "pv": 60, "degats": 10, "vitesse": 70},
+                "Soldat": {"cout": 3, "pv": 100, "degats": 20, "vitesse": 60},
+                "Tank": {"cout": 5, "pv": 300, "degats": 30, "vitesse": 30},
+                "Rapide": {"cout": 2, "pv": 60, "degats": 10, "vitesse": 100},
             },
         )
 
@@ -127,13 +127,13 @@ class TestMouvement(unittest.TestCase):
     def test_deplacement_horizontal_et_vertical(self):
         horizontale = self._troupe("Soldat")
         horizontale.deplacer_vers(self._troupe("Soldat", 300, 100), 0.5)
-        self.assertAlmostEqual(horizontale.x, 120)
+        self.assertAlmostEqual(horizontale.x, 130)       # Soldat : 60 px/s pendant 0,5 s
         self.assertAlmostEqual(horizontale.y, 100)
 
         verticale = self._troupe("Soldat")
         verticale.deplacer_vers(self._troupe("Soldat", 100, 300), 0.5)
         self.assertAlmostEqual(verticale.x, 100)
-        self.assertAlmostEqual(verticale.y, 120)
+        self.assertAlmostEqual(verticale.y, 130)
 
     def test_arret_a_portee(self):
         troupe = self._troupe("Soldat")
@@ -433,7 +433,21 @@ class TestCombat(unittest.TestCase):
 
         p.mettre_a_jour(0.75)
 
-        self.assertEqual(tour.pv, tour.pv_max - attaquant.degats)
+        # 1 seconde à portée : la troupe a frappé COUPS_PAR_SECONDE fois
+        self.assertEqual(tour.pv, tour.pv_max - COUPS_PAR_SECONDE * attaquant.degats)
+
+
+    def test_une_troupe_arretee_juste_a_portee_frappe_aussi(self):
+        """Deux Rouges contre un Bleu : le 2e Rouge s'arrête à 24.000000000000004 px et doit frapper."""
+        p = Partie()
+        p.vagues.vagues = [(9999, {"Soldat": 1})]        # pas de vague pendant le test
+        bleu = p.ajouter_troupe(JOUEUR, "Soldat", 240, 300)
+        p.ajouter_troupe(ADVERSAIRE, "Soldat", 250, 340)
+        p.ajouter_troupe(ADVERSAIRE, "Soldat", 215, 365)
+        for image in range(90):                            # 1,5 seconde
+            p.mettre_a_jour(1 / 60)
+        # 2 coups du 1er Rouge + au moins 1 coup du 2e Rouge
+        self.assertLessEqual(bleu.pv, bleu.pv_max - 3 * TROUPES["Soldat"]["degats"])
 
 
 class TestSansPygame(unittest.TestCase):

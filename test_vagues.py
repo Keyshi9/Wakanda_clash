@@ -1,8 +1,8 @@
 """Tests du générateur de vagues ennemies (issue #16).
 
-Les valeurs attendues sont celles du ticket : 2 Soldats à 15 s, 3 Soldats à 40 s,
-3 Soldats + 1 Rapide à 65 s, 2 Soldats + 1 Tank à 90 s, 3 Soldats + 1 Rapide + 1 Tank à 115 s,
-puis une vague un peu plus grosse toutes les 25 s.
+Les valeurs attendues sont celles de l'équilibrage (#30) : 2 Soldats à 10 s, 3 Soldats + 2 Rapides à 24 s,
+4 Soldats + 1 Tank à 40 s, 5 Soldats + 2 Rapides à 56 s, 5 Soldats + 2 Rapides + 1 Tank à 72 s,
+puis une vague plus grosse toutes les 20 s (+1 Soldat à chaque fois).
 
 Lancer :  python -m unittest test_vagues -v
 """
@@ -16,11 +16,11 @@ from partie import Partie
 from vagues import Vagues, placement
 
 VAGUES_DU_TICKET = [
-    (15, {"Soldat": 2}),
-    (40, {"Soldat": 3}),
-    (65, {"Soldat": 3, "Rapide": 1}),
-    (90, {"Soldat": 2, "Tank": 1}),
-    (115, {"Soldat": 3, "Rapide": 1, "Tank": 1}),
+    (10, {"Soldat": 2}),
+    (24, {"Soldat": 3, "Rapide": 2}),
+    (40, {"Soldat": 4, "Tank": 1}),
+    (56, {"Soldat": 5, "Rapide": 2}),
+    (72, {"Soldat": 5, "Rapide": 2, "Tank": 1}),
 ]
 
 
@@ -39,11 +39,11 @@ class TestCalendrier(unittest.TestCase):
         for numero, (instant, composition) in enumerate(VAGUES_DU_TICKET):
             self.assertEqual(v.vague(numero), (instant, composition), f"vague {numero}")
 
-    def test_vagues_suivantes_toutes_les_25_secondes_et_plus_grosses(self):
+    def test_vagues_suivantes_toutes_les_20_secondes_et_plus_grosses(self):
         v = Vagues()
-        self.assertEqual(v.vague(5), (140, {"Soldat": 4, "Rapide": 1, "Tank": 1}))
-        self.assertEqual(v.vague(6), (165, {"Soldat": 5, "Rapide": 1, "Tank": 1}))
-        self.assertEqual(v.vague(7), (190, {"Soldat": 6, "Rapide": 1, "Tank": 1}))
+        self.assertEqual(v.vague(5), (92, {"Soldat": 6, "Rapide": 2, "Tank": 1}))
+        self.assertEqual(v.vague(6), (112, {"Soldat": 7, "Rapide": 2, "Tank": 1}))
+        self.assertEqual(v.vague(7), (132, {"Soldat": 8, "Rapide": 2, "Tank": 1}))
 
     def test_chaque_vague_generee_est_plus_grosse_que_la_precedente(self):
         v = Vagues()
@@ -56,7 +56,7 @@ class TestCalendrier(unittest.TestCase):
         v.vague(0)[1]["Soldat"] = 99
         v.vague(7)[1]["Soldat"] = 99
         self.assertEqual(v.vague(0)[1], {"Soldat": 2})
-        self.assertEqual(v.vague(7)[1]["Soldat"], 6)
+        self.assertEqual(v.vague(7)[1]["Soldat"], 8)
 
     def test_parametres_invalides(self):
         with self.assertRaises(ValueError):
@@ -68,32 +68,32 @@ class TestCalendrier(unittest.TestCase):
 
 
 class TestVaguesDues(unittest.TestCase):
-    def test_rien_avant_15_secondes(self):
-        self.assertEqual(Vagues().vagues_dues(14.99), [])
+    def test_rien_avant_10_secondes(self):
+        self.assertEqual(Vagues().vagues_dues(9.99), [])
 
     def test_la_vague_arrive_a_l_heure_et_une_seule_fois(self):
         v = Vagues()
-        self.assertEqual(v.vagues_dues(15), [{"Soldat": 2}])
-        self.assertEqual(v.vagues_dues(15), [])
-        self.assertEqual(v.vagues_dues(39.9), [])
-        self.assertEqual(v.vagues_dues(40), [{"Soldat": 3}])
+        self.assertEqual(v.vagues_dues(10), [{"Soldat": 2}])
+        self.assertEqual(v.vagues_dues(10), [])
+        self.assertEqual(v.vagues_dues(23.9), [])
+        self.assertEqual(v.vagues_dues(24), [{"Soldat": 3, "Rapide": 2}])
 
     def test_un_gros_pas_de_temps_rend_toutes_les_vagues_en_retard(self):
         v = Vagues()
-        dues = v.vagues_dues(70)
+        dues = v.vagues_dues(55)
         self.assertEqual(dues, [c for _, c in VAGUES_DU_TICKET[:3]])
-        self.assertEqual(v.prochaine()[0], 90)
+        self.assertEqual(v.prochaine()[0], 56)
 
 
 class TestDansLaPartie(unittest.TestCase):
     def test_pas_de_troupe_ennemie_au_debut(self):
         p = Partie()
-        p.mettre_a_jour(14.9)
+        p.mettre_a_jour(9.9)
         self.assertEqual(p.troupes, [])
 
-    def test_premiere_vague_a_15_secondes(self):
+    def test_premiere_vague_a_10_secondes(self):
         p = Partie()
-        p.mettre_a_jour(15)
+        p.mettre_a_jour(10)
         self.assertEqual(compter(p), {"Soldat": 2})
         self.assertEqual(compter(p, JOUEUR), {})
 
@@ -124,21 +124,19 @@ class TestDansLaPartie(unittest.TestCase):
             p.mettre_a_jour(1 / 60)
             if len(p.troupes) > avant:
                 apparitions[round(p.temps)] = len(p.troupes) - avant
-        # Les vagues fixes sont dues avant 130 s ; le combat peut faire avancer
-        # ou terminer la partie selon les troupes vivantes.
-        self.assertGreaterEqual(sum(apparitions.get(t, 0) for t in (15, 40, 65)), 9)
-        self.assertEqual(apparitions[15], 2)
-        self.assertEqual(apparitions[40], 3)
-        self.assertEqual(apparitions[65], 4)
+        # Personne ne défend : la partie se termine vite, on vérifie les 2 premières vagues.
+        self.assertGreaterEqual(sum(apparitions.get(t, 0) for t in (10, 24)), 7)
+        self.assertEqual(apparitions[10], 2)
+        self.assertEqual(apparitions[24], 5)
 
     def test_vagues_automatiques_apres_la_derniere_vague_fixe(self):
         p = Partie()
-        p.temps = 140
+        p.temps = 92
         p._lancer_vagues(p.temps)
-        self.assertEqual(sum(compter(p).values()), 17 + 6)      # + {Soldat 4, Rapide 1, Tank 1}
-        p.temps = 165
+        self.assertEqual(sum(compter(p).values()), 27 + 9)      # + {Soldat 6, Rapide 2, Tank 1}
+        p.temps = 112
         p._lancer_vagues(p.temps)
-        self.assertEqual(sum(compter(p).values()), 17 + 6 + 7)
+        self.assertEqual(sum(compter(p).values()), 27 + 9 + 10)
 
     def test_plus_de_vague_apres_la_fin_de_la_partie(self):
         p = Partie()

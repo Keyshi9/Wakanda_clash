@@ -2,6 +2,7 @@
 
 L'interface LIT l'état d'une Partie et le dessine. Elle ne contient aucune règle du jeu.
 """
+import math
 import pygame
 
 from config import (
@@ -10,6 +11,7 @@ from config import (
 )
 from config import BLANC, HAUTEUR_BARRE_PV, ECART_BARRE_PV, VERT_PV, FOND_BARRE_PV  # réglages des PV (#19)
 from config import GRIS_TOUR_DETRUITE  # couleur d'une tour détruite (#19)
+from config import PORTEE, JAUNE_COUP, DUREE_COUP  # réglages du trait qui montre un coup
 
 
 class Interface:
@@ -53,6 +55,18 @@ class Interface:
         pygame.draw.line(ecran, BLANC, (rect.left + marge, rect.top + marge), (rect.right - marge, rect.bottom - marge), 4)  # premier trait de la croix
         pygame.draw.line(ecran, BLANC, (rect.right - marge, rect.top + marge), (rect.left + marge, rect.bottom - marge), 4)  # deuxième trait de la croix
 
+    def _dessiner_coup(self, ecran, troupe):
+        """Dessine un trait jaune entre la troupe et sa cible juste après un coup."""
+        cible = troupe.cible  # l'unité ennemie visée par la troupe
+        if cible is None or not cible.vivante:  # pas de cible : rien à dessiner
+            return
+        distance = math.hypot(cible.x - troupe.x, cible.y - troupe.y)  # distance entre la troupe et sa cible
+        if distance <= PORTEE and troupe.temps_depuis_derniere_attaque < DUREE_COUP:  # la troupe vient de frapper
+            debut = (int(troupe.x), int(troupe.y))  # le trait part de la troupe
+            fin = (int(cible.x), int(cible.y))  # et va jusqu'à la cible
+            pygame.draw.line(ecran, JAUNE_COUP, debut, fin, 4)  # trait épais pour bien le voir
+            pygame.draw.circle(ecran, JAUNE_COUP, fin, 9, 3)  # petit cercle jaune sur la cible touchée
+
     def draw(self, ecran, partie):
         """Dessine l'état actuel de `partie`."""
         ecran.fill(BLEU_PALE, (0, 0, LARGEUR, MILIEU))
@@ -73,6 +87,7 @@ class Interface:
                 largeur_barre = RAYON_TROUPE * 2 + 4  # la barre est un peu plus large que la troupe
                 y_barre = troupe.y - RAYON_TROUPE - ECART_BARRE_PV  # la barre se place juste au-dessus de la troupe
                 self._dessiner_barre_pv(ecran, troupe.x, y_barre, largeur_barre, troupe.pv, troupe.pv_max)  # barre de vie
+                self._dessiner_coup(ecran, troupe)  # trait jaune si la troupe vient de frapper
 
         # fond de la zone HUD : la jauge d'élixir et les boutons sont dessinés par hud.py
         ecran.fill(FOND_HUD, (0, HAUTEUR_ARENE, LARGEUR, HAUTEUR - HAUTEUR_ARENE))

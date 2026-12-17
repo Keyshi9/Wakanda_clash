@@ -61,17 +61,19 @@ L'écran de fin permet de revenir à l'accueil pour rejouer.
 
 | Troupe | Coût | Points de vie | Dégâts | Vitesse (px/s) |
 |---|---:|---:|---:|---:|
-| Soldat | 3 | 100 | 20 | 40 |
-| Tank | 5 | 300 | 30 | 20 |
-| Rapide | 2 | 60 | 10 | 70 |
+| Soldat | 3 | 100 | 20 | 60 |
+| Tank | 5 | 300 | 30 | 30 |
+| Rapide | 2 | 60 | 10 | 100 |
 
-Une troupe frappe 1 fois par seconde quand sa cible est à 24 px ou moins.
-Chaque tour a 1000 points de vie. Toutes ces valeurs se règlent dans `config.py`.
+Une troupe frappe 2 fois par seconde quand sa cible est à 24 px ou moins (un trait jaune
+montre chaque coup). Chaque tour a 700 points de vie. Toutes ces valeurs se règlent dans `config.py`.
 
 ### Vagues ennemies
 
-5 vagues à des moments fixes (15 s, 40 s, 65 s, 90 s, 115 s), puis une vague toutes
-les 25 secondes avec un Soldat de plus à chaque fois.
+5 vagues à des moments fixes (10 s, 24 s, 40 s, 56 s, 72 s), de 2 à 8 troupes, puis une vague
+toutes les 20 secondes avec un Soldat de plus à chaque fois. Le jeu est volontairement difficile :
+il faut défendre chaque vague et regrouper ses troupes (par exemple un Tank devant et des Soldats
+derrière) pour gagner.
 
 ## Architecture (résumé)
 
@@ -100,7 +102,7 @@ Tous les réglages (tailles, couleurs, coûts, statistiques, vagues) sont dans `
 
 ## Lancer les tests
 
-Les tests vérifient la logique du jeu sans ouvrir de fenêtre (119 tests).
+Les tests vérifient la logique du jeu sans ouvrir de fenêtre (120 tests).
 
 ```bash
 python -m unittest
@@ -118,7 +120,7 @@ python -m unittest -v
 - Les tours ne tirent pas, seules les troupes attaquent.
 - Les troupes vont en ligne droite vers leur cible (pas de chemins ni de ponts).
 - Pas de sons ni d'animations.
-- L'équilibrage est encore à régler : sans défense, l'ennemi gagne en environ 90 secondes.
+- Sans défense, l'ennemi gagne en moins de 40 secondes.
 
 ## Pistes après le MVP
 
