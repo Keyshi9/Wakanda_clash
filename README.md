@@ -41,7 +41,8 @@ python accueil.py
 
 ## Comment jouer
 
-1. Sur l'écran d'accueil, cliquer sur **Jouer**.
+1. Sur l'écran d'accueil, cliquer sur **Jouer** : un écran « Comment jouer » rappelle les règles,
+   puis cliquer sur **Commencer**.
 2. En bas de l'écran (le HUD), cliquer sur une troupe : **Soldat**, **Tank** ou **Rapide**.
 3. Cliquer dans **son camp** (la moitié bleue, en haut de l'arène) pour poser la troupe.
 4. Les troupes avancent toutes seules vers l'ennemi le plus proche et l'attaquent.

@@ -1,10 +1,11 @@
 # Écran d'accueil de WAKANDA CLASH (issue #18)
-# Affiche le titre et un bouton « Jouer ». Un clic sur le bouton lance la partie.
+# Affiche le titre et un bouton « Jouer ». Un clic sur le bouton affiche les règles, puis lance la partie.
 
 import pygame  # on importe la bibliothèque Pygame pour faire la fenêtre et les dessins
 from interface import Interface  # l'affichage de la partie
 from hud import HUD  # le HUD (jauge d'élixir et boutons) de hud.py
 from fin import EcranFin  # l'écran de fin (Victoire / Défaite) de fin.py
+from aide import EcranAide  # l'écran « Comment jouer » de aide.py
 from partie import Partie, DeploiementRefuse  # l'état du jeu (sans Pygame) et l'erreur quand une pose est refusée
 from config import LARGEUR, HAUTEUR, FPS, BLANC, NOIR, GRIS, BLEU_BOUTON, BLEU_BORD, JOUEUR  # tous les réglages viennent de config.py
 
@@ -49,7 +50,8 @@ def main():
     interface = Interface()  # on crée l'affichage de la partie
     hud = HUD()  # on crée le HUD affiché sous l'arène
     fin = EcranFin()  # on crée l'écran de fin
-    partie = None  # la partie est créée au clic sur « Jouer »
+    aide = EcranAide()  # on crée l'écran « Comment jouer »
+    partie = None  # la partie est créée au clic sur « Commencer »
     ecran_actuel = "accueil"  # on commence sur l'écran d'accueil
 
     dt = 0.0  # durée de la dernière image, en secondes
@@ -60,6 +62,9 @@ def main():
                 en_cours = False  # on arrête la boucle
             if evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "accueil":  # clic pendant l'accueil
                 if accueil.clic_sur_jouer(evenement.pos):  # si le clic est sur le bouton « Jouer »
+                    ecran_actuel = "aide"  # on montre d'abord comment jouer
+            elif evenement.type == pygame.MOUSEBUTTONDOWN and ecran_actuel == "aide":  # clic sur l'écran d'aide
+                if aide.clic_sur_commencer(evenement.pos):  # si le clic est sur le bouton « Commencer »
                     partie = Partie()  # on crée une partie neuve
                     hud.selection = None  # une nouvelle partie démarre sans troupe choisie
                     ecran_actuel = "partie"  # on passe à l'écran de la partie
@@ -84,6 +89,8 @@ def main():
 
         if ecran_actuel == "accueil":  # si on est sur l'accueil
             accueil.draw(ecran)  # on dessine l'accueil
+        elif ecran_actuel == "aide":  # si on est sur l'écran « Comment jouer »
+            aide.draw(ecran)  # on dessine les règles
         elif ecran_actuel == "fin":  # si la partie est terminée
             fin.draw(ecran)  # on dessine l'écran de fin
         else:  # sinon on est dans la partie
